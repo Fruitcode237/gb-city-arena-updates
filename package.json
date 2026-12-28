@@ -1,6 +1,6 @@
 {
   "name": "gb-city-arena",
-  "productName": "GB City Arena",
+  "productName": "Grotenbrood-Arena",
   "version": "5.5.0",
   "description": "Arena-Brawler für dich und deine Freunde",
   "author": "Fruitcode237",
@@ -11,10 +11,10 @@
   "dependencies": { "electron-updater": "6.8.11" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
   "build": {
-    "appId": "de.gbcityarena.spiel",
+    "appId": "de.grotenbrood.arena",
     "files": ["main.cjs", "spiel/**", "package.json"],
     "win": { "target": "nsis", "icon": "build/icon.ico" },
-    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": false, "artifactName": "GB-City-Arena-Setup.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": false, "artifactName": "Grotenbrood-Arena-Setup.${ext}" },
     "publish": { "provider": "github", "owner": "Fruitcode237", "repo": "gb-city-arena-updates" }
   }
 }

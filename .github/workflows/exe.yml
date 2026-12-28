@@ -20,7 +20,7 @@ jobs:
       - name: Probelauf der fertigen EXE
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "dist/win-unpacked/GB City Arena.exe" -ArgumentList "--probe" -PassThru -Wait
+          $p = Start-Process -FilePath "dist/win-unpacked/Grotenbrood-Arena.exe" -ArgumentList "--probe" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Error "Das Spiel startet nicht (Code $($p.ExitCode))"; exit 1 }
       - name: Veröffentlichen
         if: github.event_name == 'workflow_dispatch'
@@ -29,4 +29,4 @@ jobs:
         run: |
           cp spiel/gb-city-arena.html dist/gb-city-arena.html
           V="v$(node -p "require('./package.json').version")"
-          gh release create "$V" --target "$GITHUB_SHA" dist/GB-City-Arena-Setup.exe dist/GB-City-Arena-Setup.exe.blockmap dist/latest.yml dist/gb-city-arena.html --title "GB City Arena ${V#v}" --notes "Windows: GB-City-Arena-Setup.exe laden und öffnen. Danach aktualisiert sich das Spiel selbst. Ohne Installation: gb-city-arena.html in Chrome oder Edge öffnen."
+          gh release create "$V" --target "$GITHUB_SHA" dist/Grotenbrood-Arena-Setup.exe dist/Grotenbrood-Arena-Setup.exe.blockmap dist/latest.yml dist/gb-city-arena.html --title "Grotenbrood-Arena ${V#v}" --notes "Windows: Grotenbrood-Arena-Setup.exe laden und öffnen. Danach aktualisiert sich das Spiel selbst. Ohne Installation: gb-city-arena.html in Chrome oder Edge öffnen."

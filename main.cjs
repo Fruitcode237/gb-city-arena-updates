@@ -20,10 +20,11 @@ function start() {
   const allowed = new Set(["pointerLock", "fullscreen", "clipboard-sanitized-write"]);
   session.defaultSession.setPermissionRequestHandler((_w, what, ok) => ok(allowed.has(what)));
   win = new BrowserWindow({
-    width: 1600, height: 900, minWidth: 1024, minHeight: 600, backgroundColor: "#0b1714", show: !probe, title: "GB City Arena",
+    width: 1600, height: 900, minWidth: 1024, minHeight: 600, backgroundColor: "#0b1714", show: !probe, title: "Grotenbrood-Arena",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   if (!probe) win.maximize();
+  win.on("page-title-updated", (e) => e.preventDefault());
   // Fremde Seiten öffnen sich nie im Spielfenster, im Browser nur das eigene Repository.
   win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith(`${REPO}/`)) void shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e) => e.preventDefault());
