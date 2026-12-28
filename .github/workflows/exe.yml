@@ -1,7 +1,10 @@
 name: EXE bauen
+# Jeder neue Stand wird gebaut und geprüft. Veröffentlicht wird nur von Hand: Actions, EXE bauen, Run workflow.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths-ignore: ["werte.json", "README.md"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -20,8 +23,10 @@ jobs:
           $p = Start-Process -FilePath "dist/win-unpacked/GB City Arena.exe" -ArgumentList "--probe" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Error "Das Spiel startet nicht (Code $($p.ExitCode))"; exit 1 }
       - name: Veröffentlichen
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp spiel/gb-city-arena.html dist/gb-city-arena.html
-          gh release create "$GITHUB_REF_NAME" dist/GB-City-Arena-Setup.exe dist/GB-City-Arena-Setup.exe.blockmap dist/latest.yml dist/gb-city-arena.html --title "GB City Arena ${GITHUB_REF_NAME#v}" --notes "Windows: GB-City-Arena-Setup.exe laden und öffnen. Danach aktualisiert sich das Spiel selbst. Ohne Installation: gb-city-arena.html in Chrome oder Edge öffnen."
+          V="v$(node -p "require('./package.json').version")"
+          gh release create "$V" --target "$GITHUB_SHA" dist/GB-City-Arena-Setup.exe dist/GB-City-Arena-Setup.exe.blockmap dist/latest.yml dist/gb-city-arena.html --title "GB City Arena ${V#v}" --notes "Windows: GB-City-Arena-Setup.exe laden und öffnen. Danach aktualisiert sich das Spiel selbst. Ohne Installation: gb-city-arena.html in Chrome oder Edge öffnen."
