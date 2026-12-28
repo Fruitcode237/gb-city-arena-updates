@@ -1,5 +1,5 @@
 // Hülle für Windows: zeigt das Spiel in einem eigenen Fenster und hält es über GitHub Releases aktuell.
-const { app, BrowserWindow, Menu, dialog, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, session, shell } = require("electron");
 const path = require("node:path");
 const probe = process.argv.includes("--probe");
 const REPO = "https://github.com/Fruitcode237/gb-city-arena-updates";
@@ -21,7 +21,7 @@ function start() {
   session.defaultSession.setPermissionRequestHandler((_w, what, ok) => ok(allowed.has(what)));
   win = new BrowserWindow({
     width: 1600, height: 900, minWidth: 1024, minHeight: 600, backgroundColor: "#0b1714", show: !probe, title: "Grotenbrood-Arena",
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs") },
   });
   if (!probe) win.maximize();
   win.on("page-title-updated", (e) => e.preventDefault());
@@ -32,18 +32,30 @@ function start() {
   void win.loadFile(path.join(__dirname, "spiel", "gb-city-arena.html"));
   if (probe) void check(); else updates();
 }
+/** Stand des Updates für die Anzeige im Spiel: ruht, sucht, aktuell, lädt, bereit, fehler. */
+let state = { phase: "ruht", version: app.getVersion(), next: "", percent: 0 };
+function tell(more) {
+  state = { ...state, ...more };
+  if (win && !win.isDestroyed()) win.webContents.send("update", state);
+}
 function updates() {
+  ipcMain.on("update-state", () => tell({}));
   if (!app.isPackaged) return;
   const { autoUpdater } = require("electron-updater");
   autoUpdater.autoInstallOnAppQuit = true;
-  // Kein Netz oder GitHub nicht erreichbar: einfach mit der vorhandenen Version spielen.
-  autoUpdater.on("error", () => {});
-  autoUpdater.on("update-downloaded", async ({ version }) => {
-    if (!win) return;
-    const { response } = await dialog.showMessageBox(win, { type: "info", title: "Update bereit", message: `Version ${version} ist geladen.`, detail: "Jetzt neu starten? Sonst wird sie beim nächsten Beenden eingespielt.", buttons: ["Jetzt neu starten", "Später"], defaultId: 1, cancelId: 1 });
-    if (response === 0) autoUpdater.quitAndInstall(true, true);
-  });
-  const look = () => void autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.on("update-available", ({ version }) => tell({ phase: "lädt", next: version, percent: 0 }));
+  autoUpdater.on("update-not-available", () => tell({ phase: "aktuell" }));
+  autoUpdater.on("download-progress", ({ percent }) => tell({ phase: "lädt", percent: Math.floor(percent) }));
+  autoUpdater.on("update-downloaded", ({ version }) => tell({ phase: "bereit", next: version, percent: 100 }));
+  // Kein Netz oder GitHub nicht erreichbar: Das Spiel läuft mit der vorhandenen Version weiter, die Anzeige sagt es.
+  autoUpdater.on("error", () => { if (state.phase !== "bereit") tell({ phase: "fehler" }); });
+  const look = () => {
+    if (state.phase === "sucht" || state.phase === "lädt" || state.phase === "bereit") return;
+    tell({ phase: "sucht" });
+    autoUpdater.checkForUpdates().catch(() => { if (state.phase !== "bereit") tell({ phase: "fehler" }); });
+  };
+  ipcMain.on("update-check", look);
+  ipcMain.on("update-install", () => { if (state.phase === "bereit") autoUpdater.quitAndInstall(true, true); });
   look();
   setInterval(look, 60 * 60 * 1000);
 }
@@ -52,7 +64,7 @@ async function check() {
   const until = Date.now() + 90000;
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, 1000));
-    const ok = await win.webContents.executeJavaScript("!!(window.gb && gb.world.tick > 5 && document.querySelector('#play'))").catch(() => false);
+    const ok = await win.webContents.executeJavaScript("!!(window.gb && gb.world.tick > 5 && window.gbApp && document.querySelector('#play'))").catch(() => false);
     if (ok) { app.exit(0); return; }
   }
   app.exit(1);
