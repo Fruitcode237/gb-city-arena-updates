@@ -1,0 +1,27 @@
+name: EXE bauen
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run bauen
+      - name: Probelauf der fertigen EXE
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/win-unpacked/GB City Arena.exe" -ArgumentList "--probe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { Write-Error "Das Spiel startet nicht (Code $($p.ExitCode))"; exit 1 }
+      - name: Veröffentlichen
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp spiel/gb-city-arena.html dist/gb-city-arena.html
+          gh release create "$GITHUB_REF_NAME" dist/GB-City-Arena-Setup.exe dist/GB-City-Arena-Setup.exe.blockmap dist/latest.yml dist/gb-city-arena.html --title "GB City Arena ${GITHUB_REF_NAME#v}" --notes "Windows: GB-City-Arena-Setup.exe laden und öffnen. Danach aktualisiert sich das Spiel selbst. Ohne Installation: gb-city-arena.html in Chrome oder Edge öffnen."
